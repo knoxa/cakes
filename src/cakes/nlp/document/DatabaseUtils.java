@@ -16,11 +16,7 @@ public class DatabaseUtils {
         	
             Statement jdbc = conn.createStatement();
            
-            for ( int i = 0; i < statements.length && !(jdbc.execute(statements[i]) ); i++) {
-            	
-               // System.out.println("statement "+ i + " completed");
-            }
-            
+            for ( int i = 0; i < statements.length && !(jdbc.execute(statements[i])); i++ );
             rs = jdbc.getResultSet();
         }
         catch (java.sql.SQLException e) {
