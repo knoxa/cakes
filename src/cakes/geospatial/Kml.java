@@ -29,6 +29,8 @@ import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
 import org.xml.sax.SAXException;
 
+import cakes.category.Maps;
+
 public class Kml {
 
 	private DocumentBuilderFactory factory;
@@ -44,12 +46,14 @@ public class Kml {
 
 	private Map<String, Element> places, geometry;
 	private Map<String, String> prefNames;
+	private Map<String, Set<String>> geometryTypeMap;
 
 	public Kml() {
 		
 		places = new HashMap<String, Element>();
 		geometry = new HashMap<String, Element>();
 		prefNames = new HashMap<String, String>();
+		geometryTypeMap = new HashMap<>();
 		
 		factory = DocumentBuilderFactory.newInstance();
 		factory.setValidating(false);
@@ -68,7 +72,7 @@ public class Kml {
 
 	public void readKmlFile(File file) throws FileNotFoundException, SAXException, IOException, XPathExpressionException {
 		
-		filename = file.getName();
+		filename = file.getAbsolutePath();
 		
 		doc = builder.parse(new FileInputStream(file));
 				
@@ -78,8 +82,14 @@ public class Kml {
 			
 			Element placemark = (Element) list.item(i);
 			//String placemarkId = placemark.getAttribute("id"); // make use of id?
-			
+
 			Element name = (Element) nameExpr.evaluate(placemark, XPathConstants.NODE);
+			
+			if ( name == null ) {
+				
+				System.err.println("No place name for id: " + placemark.getAttribute("id"));
+			}
+			
 			String mapkey = name.getTextContent();
 			
 			if ( places.get(mapkey) != null ) {
@@ -90,7 +100,8 @@ public class Kml {
 			places.put(mapkey, placemark);
 					
 			Element geom = (Element) geomExpr.evaluate(placemark, XPathConstants.NODE);
-			geometry.put(mapkey, geom);
+			geometry.put(mapkey, geom);			
+			Maps.addMapValue(geometryTypeMap, geom.getNodeName(), mapkey);
 			
 			NodeList altlabelList = (NodeList) altLabelExpr.evaluate(placemark, XPathConstants.NODESET);
 			
@@ -145,6 +156,10 @@ public class Kml {
 		return result;
 	}
 
+	public Map<String, Set<String>> getGeometryTypeMap() {
+		
+		return geometryTypeMap;
+	}
 	
 	public Map<String, List<RealVector>> getGeometry() {
 		
