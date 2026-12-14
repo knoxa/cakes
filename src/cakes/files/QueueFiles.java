@@ -3,7 +3,7 @@ package cakes.files;
 import java.io.File;
 import java.io.FileNotFoundException;
 
-public class ReadFiles {
+public class QueueFiles {
 
 	private static void processDirectory(File dir) throws FileNotFoundException {
 		
