@@ -37,23 +37,25 @@ public class Kml {
 	private DocumentBuilder builder;
 	private Document doc;
 	private String filename;
+	private String documentName;
 
 	private XPathFactory xpathFactory;
 	private XPath xpath;
 	private NamespaceContext namespaceContext;
 	
-	private XPathExpression placemarksExpr, nameExpr, coordsExpr, geomExpr, altLabelExpr, containerExpr, overlayExpr;
+	private XPathExpression placemarksExpr, nameExpr, coordsExpr, geomExpr, altLabelExpr, folderExpr, overlayExpr, docNameExpr;
 
 	private Map<String, Element> places, geometry;
-	private Map<String, String> prefNames;
+	private Map<String, Set<String>> prefNames;
 	private Map<String, Set<String>> geometryTypeMap;
 
 	public Kml() {
 		
 		places = new HashMap<String, Element>();
 		geometry = new HashMap<String, Element>();
-		prefNames = new HashMap<String, String>();
+		prefNames = new HashMap<String, Set<String>>();
 		geometryTypeMap = new HashMap<>();
+		documentName = "Untitled";
 		
 		factory = DocumentBuilderFactory.newInstance();
 		factory.setValidating(false);
@@ -75,13 +77,16 @@ public class Kml {
 		filename = file.getAbsolutePath();
 		
 		doc = builder.parse(new FileInputStream(file));
+		
+		Element docname = (Element) docNameExpr.evaluate(doc.getDocumentElement(), XPathConstants.NODE);
+		if ( docname != null )  setDocumentName(docname.getTextContent());
 				
 		NodeList list = (NodeList) placemarksExpr.evaluate(doc.getDocumentElement(), XPathConstants.NODESET);
 		
 		for ( int i = 0; i < list.getLength(); i++ ) {
 			
 			Element placemark = (Element) list.item(i);
-			//String placemarkId = placemark.getAttribute("id"); // make use of id?
+			String placemarkId = placemark.getAttribute("id");
 
 			Element name = (Element) nameExpr.evaluate(placemark, XPathConstants.NODE);
 			
@@ -94,7 +99,7 @@ public class Kml {
 			
 			if ( places.get(mapkey) != null ) {
 				
-				System.err.println(getFileName() + " - Duplicate place name: " + mapkey);
+				System.err.println(getFileName() + " - Duplicate place name: " + mapkey + ", id=" + placemarkId);
 			}
 			
 			places.put(mapkey, placemark);
@@ -108,13 +113,9 @@ public class Kml {
 			for ( int j = 0; j < altlabelList.getLength(); j++ ) {
 				
 				String altLabel = altlabelList.item(j).getTextContent();
-				String prefName = prefNames.get(altLabel);
+				Maps.addMapValue(prefNames, altLabel, mapkey);
 				
-				if ( prefName == null ) {
-					
-					prefNames.put(altLabel, mapkey);
-				}
-				else if ( prefName != mapkey ) {
+				if ( prefNames.get(altLabel).size() > 1 ) {
 					
 					System.err.println("This alternative label is ambiguous: " + altLabel);
 				}
@@ -222,13 +223,21 @@ public class Kml {
 		return geometry.keySet();
 	}
 	
-	public Map<String, String> getPrefNames() {
+	public Map<String, Set<String>> getPrefNames() {
 		
 		return prefNames;
 	}
 	
 	public String getFileName() {
 		return filename;
+	}
+	
+	public void setDocumentName(String documentName) {
+		this.documentName = documentName;
+	}
+	
+	public String getDocumentName() {
+		return documentName;
 	}
 	
 	
@@ -244,13 +253,13 @@ public class Kml {
 	}
 	
 	
-	public Map<String, String> getContainers() throws XPathExpressionException {
+	public Map<String, String> getFolders() throws XPathExpressionException {
 		
 		Map<String, String> results = new HashMap<String, String>();
 		
 		for ( String place: places.keySet() ) {
 			
-			Element containerName = (Element) containerExpr.evaluate(places.get(place), XPathConstants.NODE);
+			Element containerName = (Element) folderExpr.evaluate(places.get(place), XPathConstants.NODE);
 			results.put(place, containerName.getTextContent());
 		}
 		
@@ -298,8 +307,9 @@ public class Kml {
 			geomExpr = xpath.compile("./kml:Point|kml:LineString[1]|kml:Polygon[1]");
 			altLabelExpr = xpath.compile(".//skos:altLabel");
 			coordsExpr = xpath.compile(".//kml:coordinates");
-			containerExpr = xpath.compile("ancestor::kml:*[kml:name][1]/kml:name");
+			folderExpr = xpath.compile("ancestor::kml:Folder[kml:name][1]/kml:name");
 			overlayExpr = xpath.compile(".//kml:GroundOverlay[kml:LatLonBox]");
+			docNameExpr = xpath.compile("//kml:Document/kml:name[1]");
 		}
 		catch (XPathExpressionException e) {
 			e.printStackTrace();

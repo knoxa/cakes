@@ -1,6 +1,5 @@
 package cakes.geospatial;
 
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -11,29 +10,25 @@ import cakes.category.Maps;
 
 public class KmlUtils {
 
-	public static Map<String, Set<String>> getGeoDictionary(Kml kml) {
+	public static void addToGeoDictionary(Kml kml, Map<String, Set<String>> dictionary) {
 	
 	/*
-	 * Make a dictionary of places names. Keys of the returned map are place names that are terms in the dictionary.
-	 * Each term maps to a set of preferred names. This set should of size 1, otherwise preferred names are ambiguous.
+	 * Extend a dictionary of places names. Keys of dictionary map are terms.
+	 * Each term maps to a set of preferred names.
 	 */
 		Map<String, List<RealVector>> geometry = kml.getGeometry();
-		Map<String, String> prefNames = kml.getPrefNames();
-		
-		Map<String, Set<String>> dictionary = new HashMap<String, Set<String>>();
-	
+		Map<String, Set<String>> prefNames = kml.getPrefNames();
+
 		for ( String place: geometry.keySet() ) {
 	
 			Maps.addMapValue(dictionary, place, place); // the place name is the preferred label
 		}
 		
-		// Also add alternate labels as dictionary terms, with preferred label as value
+		// Also add alternate labels as dictionary terms, with preferred label(s) as value
 		for ( String place: prefNames.keySet() ) {
 			
-			Maps.addMapValue(dictionary, place, prefNames.get(place));
+			Maps.addMapValues(dictionary, place, prefNames.get(place));
 		}
-	
-		return dictionary;
 	}
 
 }

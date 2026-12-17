@@ -64,9 +64,18 @@ public class Geometry {
 
 	public static void serializeGeometry(Map<String, List<RealVector>> geo, Map<String, Set<String>> alt, ContentHandler ch) throws SAXException {
 		
+		serializeGeometry("Untitled", geo, alt, ch);
+	}
+	
+	public static void serializeGeometry(String title, Map<String, List<RealVector>> geo, Map<String, Set<String>> alt, ContentHandler ch) throws SAXException {
+		
         ch.startDocument();
         ch.startElement("", "geo", "geo", new AttributesImpl());
-        
+ 
+        ch.startElement("", "title", "title", new AttributesImpl());
+        ch.characters(title.toCharArray(), 0, title.length());
+        ch.endElement("", "title", "title");
+
         for ( String placeName: geo.keySet() ) {
         	
         	Set<String> altnames = alt != null ? alt.get(placeName) : null;
@@ -116,13 +125,13 @@ public class Geometry {
 	}
 
 	
-	public static void serializeGeometryAsKml(Map<String, List<RealVector>> geo, Map<String, Set<String>> alt, File output) throws TransformerConfigurationException, FileNotFoundException, SAXException  {
+	public static void serializeGeometryAsKml(String title, Map<String, List<RealVector>> geo, Map<String, Set<String>> alt, File output) throws TransformerConfigurationException, FileNotFoundException, SAXException  {
 		
 		Pipeline pipeline = new Pipeline();
 		pipeline.addStep(new StreamSource(Geometry.class.getResourceAsStream("serializeToKml.xsl")));
 		pipeline.setOutput(new FileOutputStream(output));
 		ContentHandler ch = pipeline.getContentHandler();
-		serializeGeometry(geo, alt, ch);
+		serializeGeometry(title, geo, alt, ch);
 	}
 	
 	public static void serializeGeometry(Map<String, List<RealVector>> geo, Map<String, Set<String>> alt, File output) throws TransformerConfigurationException, FileNotFoundException, SAXException  {

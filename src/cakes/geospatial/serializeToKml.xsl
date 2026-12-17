@@ -6,7 +6,7 @@
 <xsl:template match="/">
 <kml>
 <Document>
-	<name>TESTING</name>
+	<xsl:apply-templates select="//title[1]"/>
 	<xsl:apply-templates select="//place">
 		<xsl:sort select="name" order="ascending"/>
 	</xsl:apply-templates>
@@ -15,7 +15,7 @@
 </xsl:template>
 
 <xsl:template match="place">
-  <Placemark>
+  <Placemark id="{generate-id()}">
     <name><xsl:value-of select="name"/></name>
     <!-- 
     <description>Coverage...</description>
@@ -45,6 +45,10 @@
 
 <xsl:template match="altLabel">
 	<skos:altLabel><xsl:value-of select="."/></skos:altLabel>
+</xsl:template>
+
+<xsl:template match="title">
+	<name><xsl:value-of select="."/></name>
 </xsl:template>
 
 </xsl:stylesheet>
