@@ -28,4 +28,10 @@ public class Match {
 		void setDictionaryEntry(String dictionaryEntry) {
 			this.dictionaryEntry = dictionaryEntry;
 		}
+
+		@Override
+		public String toString() {
+			return String.format("%d-%d - %s", begin, end, dictionaryEntry);
+		}
+		
 }
